@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nrl</title>
+<style>html,body{margin:0;height:100%;background:#f6f8fa}canvas{display:block;width:100vw;height:100vh;height:100dvh;outline:none}</style>
+<canvas></canvas>
+<script type="module">
+  import { start } from "./nrl.js";
+  start(document.querySelector("canvas"), "web.wasm", "font.ttf").catch(e => document.body.textContent = e.message);
+</script>

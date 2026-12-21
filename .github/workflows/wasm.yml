@@ -1,0 +1,61 @@
+name: WASM
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-22.04
+    env:
+      SITE: ${{ github.workspace }}/site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Browser build
+        run: |
+          mkdir -p "$SITE"
+          cargo build --release --example web --target wasm32-unknown-unknown
+          mkdir -p "$SITE/."
+          cp web/index.html web/nrl.js target/wasm32-unknown-unknown/release/examples/web.wasm "$SITE/./"
+          cp assets/fonts/cascade-sans-400.ttf "$SITE/./font.ttf"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site
+  pages:
+    needs: build
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    runs-on: ubuntu-22.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
